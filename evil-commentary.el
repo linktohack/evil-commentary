@@ -116,6 +116,16 @@ parameter."
             (define-key map (kbd "s-/") 'evil-commentary-line)
             map))
 
+;;;###autoload
+(define-minor-mode evil-commentary-local-mode
+  "Commentary mode."
+  :lighter " s-/"
+  :keymap (let ((map (make-sparse-keymap)))
+            (evil-define-key 'normal map "gc" 'evil-commentary)
+            (evil-define-key 'normal map "gy" 'evil-commentary-yank)
+            (define-key map (kbd "s-/") 'evil-commentary-line)
+            map))
+
 (provide 'evil-commentary)
 
 ;;; evil-commentary.el ends here
