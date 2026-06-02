@@ -1,0 +1,62 @@
+name: CI
+
+on: [push, pull_request]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Emacs 27.1 is the minimum. Its byte-compiler reports an
+          # "Unused lexical argument 'type'" warning for the macro-generated
+          # operator signatures of `evil-define-operator' (the operator
+          # calling convention always passes beg/end/type even when an
+          # operator does not need `type'). This is a 27.1-specific
+          # macro-expansion artifact: it does not appear on Emacs 30.1 or
+          # snapshot, and `type' is not a genuine defect. The minimum
+          # therefore runs a plain byte-compile, while -Werror is enforced
+          # on 30.1 and snapshot.
+          - emacs_version: "27.1"
+            werror: "nil"
+          - emacs_version: "30.1"
+            werror: "t"
+          - emacs_version: "snapshot"
+            werror: "t"
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up Emacs
+        uses: purcell/setup-emacs@master
+        with:
+          version: ${{ matrix.emacs_version }}
+
+      - name: Install evil
+        run: |
+          emacs --batch \
+            --eval "(require 'package)" \
+            --eval "(add-to-list 'package-archives '(\"melpa\" . \"https://melpa.org/packages/\") t)" \
+            --eval "(package-initialize)" \
+            --eval "(package-refresh-contents)" \
+            --eval "(package-install 'evil)"
+
+      - name: Byte-compile
+        run: |
+          emacs --batch \
+            --eval "(require 'package)" \
+            --eval "(add-to-list 'package-archives '(\"melpa\" . \"https://melpa.org/packages/\") t)" \
+            --eval "(package-initialize)" \
+            -L . \
+            --eval "(setq byte-compile-error-on-warn ${{ matrix.werror }})" \
+            -f batch-byte-compile \
+            evil-commentary-integration.el evil-commentary.el
+
+      - name: Load package
+        run: |
+          emacs --batch \
+            --eval "(require 'package)" \
+            --eval "(add-to-list 'package-archives '(\"melpa\" . \"https://melpa.org/packages/\") t)" \
+            --eval "(package-initialize)" \
+            -L . \
+            --eval "(require 'evil-commentary)"
